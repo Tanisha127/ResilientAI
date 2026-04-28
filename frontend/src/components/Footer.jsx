@@ -19,7 +19,7 @@ export default function Footer() {
           <span>•</span>
           <span>🛣️ Dijkstra Route Engine</span>
           <span>•</span>
-          <span>© 2025 ResilientAI</span>
+          <span>© 2026 ResilientAI</span>
         </div>
       </div>
     </footer>

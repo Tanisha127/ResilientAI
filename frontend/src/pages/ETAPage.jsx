@@ -1,31 +1,37 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
+const API_BASE = process.env.REACT_APP_API_URL || '';
+
 export default function ETAPage() {
   const [data, setData] = useState(null);
   const [traffic, setTraffic] = useState(1.0);
   const [disruption, setDisruption] = useState(1.0);
   const [loading, setLoading] = useState(false);
   const [updating, setUpdating] = useState(false);
+  const [error, setError] = useState('');
 
-  const fetch = async () => {
+  const fetchETA = async () => {
     setLoading(true);
+    setError('');
     try {
-      const r = await axios.get('/api/eta/all');
+      const r = await axios.get(`${API_BASE}/api/eta/all`);
       setData(r.data);
-      setTraffic(r.data.traffic_multiplier);
-      setDisruption(r.data.disruption_multiplier);
-    } catch {}
+      setTraffic(r.data.traffic_multiplier ?? 1.0);
+      setDisruption(r.data.disruption_multiplier ?? 1.0);
+    } catch {
+      setError('Failed to load ETA data. Backend may be waking up — try again in 30 seconds.');
+    }
     setLoading(false);
   };
 
-  useEffect(() => { fetch(); }, []);
+  useEffect(() => { fetchETA(); }, []);
 
   const updateTraffic = async () => {
     setUpdating(true);
     try {
-      await axios.post('/api/eta/update-traffic', { multiplier: traffic, disruption });
-      await fetch();
+      await axios.post(`${API_BASE}/api/eta/update-traffic`, { multiplier: traffic, disruption });
+      await fetchETA();
     } catch {}
     setUpdating(false);
   };
@@ -44,6 +50,13 @@ export default function ETAPage() {
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">ETA Tracker</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Dynamic arrival predictions with traffic & disruption factors</p>
       </div>
+
+      {error && (
+        <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-2xl p-4 text-red-700 dark:text-red-400 text-sm">
+          ⚠️ {error}
+          <button onClick={fetchETA} className="ml-3 underline font-medium">Retry</button>
+        </div>
+      )}
 
       {/* Traffic Controls */}
       <div className="card p-5">
@@ -84,17 +97,17 @@ export default function ETAPage() {
       </div>
 
       {/* Summary Stats */}
-      {data && (
+      {data?.summary && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            { label: 'Total Deliveries', value: data.summary?.total, icon: '📦', color: 'blue' },
-            { label: 'In Transit', value: data.summary?.in_transit, icon: '🚚', color: 'blue' },
-            { label: 'Delayed', value: data.summary?.delayed, icon: '⚠️', color: data.summary?.delayed > 0 ? 'red' : 'green' },
-            { label: 'Avg ETA', value: `${data.summary?.avg_eta_minutes} min`, icon: '⏱️', color: 'purple' },
+            { label: 'Total Deliveries', value: data.summary.total, icon: '📦', color: 'text-primary-600 dark:text-primary-400' },
+            { label: 'In Transit', value: data.summary.in_transit, icon: '🚚', color: 'text-primary-600 dark:text-primary-400' },
+            { label: 'Delayed', value: data.summary.delayed, icon: '⚠️', color: data.summary.delayed > 0 ? 'text-red-500' : 'text-emerald-600' },
+            { label: 'Avg ETA', value: `${data.summary.avg_eta_minutes} min`, icon: '⏱️', color: 'text-purple-600 dark:text-purple-400' },
           ].map(s => (
             <div key={s.label} className="stat-card">
               <span className="text-2xl">{s.icon}</span>
-              <p className={`text-2xl font-bold text-${s.color === 'red' ? 'red-500' : s.color === 'green' ? 'emerald-600' : s.color === 'purple' ? 'purple-600' : 'primary-600'} dark:text-${s.color === 'red' ? 'red-400' : s.color === 'purple' ? 'purple-400' : 'primary-400'}`}>{s.value}</p>
+              <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
               <p className="text-xs text-slate-500">{s.label}</p>
             </div>
           ))}
@@ -112,7 +125,7 @@ export default function ETAPage() {
             <div key={d.id} className={`card p-5 ${d.is_delayed ? 'border-red-200 dark:border-red-800' : ''}`}>
               <div className="flex items-start justify-between mb-3">
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-slate-900 dark:text-white">{d.id}</span>
                     <span className={`badge ${statusBadge(d.status)}`}>{d.status}</span>
                     {d.is_delayed && <span className="badge badge-red">+{d.delay_minutes}m delay</span>}

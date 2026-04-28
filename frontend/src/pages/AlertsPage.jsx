@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+const API_BASE = process.env.REACT_APP_API_URL || '';
 
 const ICONS = { demand_spike: '📈', delivery_delay: '🚚', low_stock: '📦', eco_suggestion: '🌱', disruption: '🚧' };
 

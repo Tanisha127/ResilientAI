@@ -5,6 +5,8 @@ import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, ArcElement, T
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Title, Tooltip, Legend);
 
+const API_BASE = process.env.REACT_APP_API_URL || '';
+
 const VEHICLES = [
   { type: 'truck', label: '🚚 Diesel Truck', factor: 0.27, color: '#ef4444' },
   { type: 'van', label: '🚐 Petrol Van', factor: 0.15, color: '#f59e0b' },
@@ -17,7 +19,7 @@ export default function SustainabilityPage() {
   const [selected, setSelected] = useState('truck');
 
   useEffect(() => {
-    axios.get('/api/eta/all').then(r => setEtaData(r.data)).catch(() => {});
+    axios.get(`${API_BASE}/api/eta/all`).then(r => setEtaData(r.data)).catch(() => {});
   }, []);
 
   const deliveries = etaData?.deliveries || [];

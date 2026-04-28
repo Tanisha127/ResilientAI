@@ -6,19 +6,30 @@ import MapView from '../components/MapView';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, ArcElement, Filler);
 
+const API_BASE = process.env.REACT_APP_API_URL || '';
+
 const StatCard = ({ title, value, subtitle, icon, color = 'blue', trend }) => (
   <div className="stat-card animate-fade-in">
     <div className="flex items-start justify-between">
       <div>
         <p className="section-subtitle text-xs">{title}</p>
-        <p className={`text-2xl font-bold mt-1 text-${color === 'blue' ? 'primary-600' : color === 'green' ? 'emerald-600' : color === 'red' ? 'red-500' : color === 'purple' ? 'purple-600' : 'slate-900'} dark:text-${color === 'blue' ? 'primary-400' : color === 'green' ? 'emerald-400' : color === 'red' ? 'red-400' : 'purple-400'}`}>
+        <p className={`text-2xl font-bold mt-1 ${
+          color === 'blue' ? 'text-primary-600 dark:text-primary-400' :
+          color === 'green' ? 'text-emerald-600 dark:text-emerald-400' :
+          color === 'red' ? 'text-red-500 dark:text-red-400' :
+          'text-purple-600 dark:text-purple-400'
+        }`}>
           {value}
         </p>
         {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
       </div>
       <span className="text-2xl">{icon}</span>
     </div>
-    {trend && <div className={`text-xs mt-2 font-medium ${trend > 0 ? 'text-emerald-600' : 'text-red-500'}`}>{trend > 0 ? '↑' : '↓'} {Math.abs(trend)}% vs last week</div>}
+    {trend && (
+      <div className={`text-xs mt-2 font-medium ${trend > 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+        {trend > 0 ? '↑' : '↓'} {Math.abs(trend)}% vs last week
+      </div>
+    )}
   </div>
 );
 
@@ -29,20 +40,19 @@ export default function OverviewPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    axios.get('/api/eta/all').then(r => setEta(r.data)).catch(() => {});
-    axios.get('/api/alerts').then(r => setAlerts(r.data.alerts?.slice(0, 3) || [])).catch(() => {});
+    axios.get(`${API_BASE}/api/eta/all`).then(r => setEta(r.data)).catch(() => {});
+    axios.get(`${API_BASE}/api/alerts`).then(r => setAlerts(r.data.alerts?.slice(0, 3) || [])).catch(() => {});
+    fetchDemand();
   }, []);
 
   const fetchDemand = async () => {
     setLoading(true);
     try {
-      const r = await axios.get('/api/demand/predict');
+      const r = await axios.get(`${API_BASE}/api/demand/predict`);
       setDemand(r.data);
     } catch {}
     setLoading(false);
   };
-
-  useEffect(() => { fetchDemand(); }, []);
 
   const chartData = demand ? {
     labels: demand.daily_predictions?.slice(0, 14).map(d => d.day + ' ' + d.date.slice(5)) || [],
@@ -62,7 +72,7 @@ export default function OverviewPage() {
     labels: Object.keys(demand.product_breakdown || {}),
     datasets: [{
       data: Object.values(demand.product_breakdown || {}),
-      backgroundColor: ['#2563eb','#7c3aed','#059669','#f59e0b'],
+      backgroundColor: ['#2563eb', '#7c3aed', '#059669', '#f59e0b'],
       borderWidth: 0,
     }]
   } : null;
@@ -81,15 +91,14 @@ export default function OverviewPage() {
 
       {/* Stats Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Avg Daily Orders" value={demand?.summary?.avg_predicted_daily || '—'} icon="📦" color="blue" trend={8} />
-        <StatCard title="Active Deliveries" value={eta?.summary?.in_transit || '—'} subtitle={`${eta?.summary?.delayed || 0} delayed`} icon="🚚" color="green" />
-        <StatCard title="Demand Spikes" value={demand?.summary?.spike_days || '—'} subtitle="Next 30 days" icon="⚡" color="red" />
-        <StatCard title="ML Accuracy" value={demand ? `${demand.model_performance?.accuracy_pct}%` : '—'} subtitle={`R² ${demand?.model_performance?.r2_score || '—'}`} icon="🤖" color="purple" />
+        <StatCard title="Avg Daily Orders" value={demand?.summary?.avg_predicted_daily ?? '—'} icon="📦" color="blue" trend={8} />
+        <StatCard title="Active Deliveries" value={eta?.summary?.in_transit ?? '—'} subtitle={`${eta?.summary?.delayed ?? 0} delayed`} icon="🚚" color="green" />
+        <StatCard title="Demand Spikes" value={demand?.summary?.spike_days ?? '—'} subtitle="Next 30 days" icon="⚡" color="red" />
+        <StatCard title="ML Accuracy" value={demand ? `${demand.model_performance?.accuracy_pct ?? 0}%` : '—'} subtitle={`R² ${demand?.model_performance?.r2_score ?? '—'}`} icon="🤖" color="purple" />
       </div>
 
       {/* Charts + Map */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Demand Chart */}
         <div className="lg:col-span-2 card p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -109,13 +118,10 @@ export default function OverviewPage() {
           )}
         </div>
 
-        {/* Product Breakdown */}
         <div className="card p-5">
           <h3 className="section-title mb-4">Product Mix</h3>
           {productData ? (
-            <div>
-              <Doughnut data={productData} options={{ responsive: true, plugins: { legend: { position: 'bottom' } }, cutout: '65%' }} />
-            </div>
+            <Doughnut data={productData} options={{ responsive: true, plugins: { legend: { position: 'bottom' } }, cutout: '65%' }} />
           ) : (
             <div className="h-48 shimmer rounded-xl"></div>
           )}
@@ -137,7 +143,7 @@ export default function OverviewPage() {
               <div key={a.id} className={`p-3 rounded-xl text-sm alert-${a.severity}`}>
                 <div className="flex items-center justify-between mb-0.5">
                   <span className="font-semibold text-slate-900 dark:text-white">{a.title}</span>
-                  <span className={`badge badge-${a.severity === 'high' ? 'red' : a.severity === 'medium' ? 'yellow' : 'green'}`}>{a.severity}</span>
+                  <span className={`badge ${a.severity === 'high' ? 'badge-red' : a.severity === 'medium' ? 'badge-yellow' : 'badge-green'}`}>{a.severity}</span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400">{a.message}</p>
               </div>
@@ -147,7 +153,7 @@ export default function OverviewPage() {
         </div>
       </div>
 
-      {/* ETA Summary */}
+      {/* ETA Table */}
       {eta && (
         <div className="card p-5">
           <h3 className="section-title mb-3">Active Deliveries</h3>
