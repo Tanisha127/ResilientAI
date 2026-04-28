@@ -1,7 +1,7 @@
 # ResilientAI — Smart Logistics & Dynamic Supply Chain Optimizer
 
-A full-stack hackathon-ready project with AI-based demand prediction, Dijkstra route optimization, real-time disruption handling, ETA prediction, and sustainability tracking.
-
+A full-stack project with AI-based demand prediction, Dijkstra route optimization, real-time disruption handling, ETA prediction, and sustainability tracking.
+Deployed Link - https://resilient-ai-rose.vercel.app/
 ---
 
 ## 📁 Project Structure
