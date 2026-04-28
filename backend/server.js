@@ -1,30 +1,41 @@
-/**
- * ResilientAI Backend Server
- * Express + MongoDB + WebSocket for real-time updates
- */
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const http = require('http');
-const WebSocket = require('ws');
-const mongoose = require('mongoose');
-const path = require('path');
-const fs = require('fs');
+import dotenv from "dotenv";
+dotenv.config();
+
+import express from "express";
+import cors from "cors";
+import http from "http";
+import { WebSocketServer, WebSocket } from "ws";
+import mongoose from "mongoose";
+import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
+
+import aiRoutes from "./routes/ai.js";
+import ordersRoutes from "./routes/orders.js";
+import demandRoutes from "./routes/demand.js";
+import routeOptRoutes from "./routes/routeOptimization.js";
+import simulateRoutes from "./routes/simulate.js";
+import alertsRoutes from "./routes/alerts.js";
+import etaRoutes from "./routes/eta.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const server = http.createServer(app);
 
-// ─── WebSocket Setup ──────────────────────────────────────────────────────────
-const wss = new WebSocket.Server({ server });
+// WebSocket
+const wss = new WebSocketServer({ server });
 const clients = new Set();
 
-wss.on('connection', (ws) => {
+wss.on("connection", (ws) => {
   clients.add(ws);
   console.log(`[WS] Client connected. Total: ${clients.size}`);
-  ws.send(JSON.stringify({ type: 'CONNECTED', message: 'ResilientAI WebSocket ready' }));
-  ws.on('close', () => {
+
+  ws.send(JSON.stringify({ type: "CONNECTED" }));
+
+  ws.on("close", () => {
     clients.delete(ws);
-    console.log(`[WS] Client disconnected. Total: ${clients.size}`);
   });
 });
 
@@ -34,36 +45,33 @@ function broadcast(data) {
     if (client.readyState === WebSocket.OPEN) client.send(msg);
   });
 }
+
 global.broadcast = broadcast;
 
-// ─── Middleware ───────────────────────────────────────────────────────────────
+// Middleware
 app.use(cors());
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+app.use("/api", aiRoutes);
 
-const uploadsDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+// Other routes
+app.use('/api/orders', ordersRoutes);
+app.use('/api/demand', demandRoutes);
+app.use('/api/routes', routeOptRoutes);
+app.use('/api/simulate', simulateRoutes);
+app.use('/api/alerts', alertsRoutes);
+app.use('/api/eta', etaRoutes);
 
-// ─── MongoDB ──────────────────────────────────────────────────────────────────
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/resilientai';
-mongoose.connect(MONGO_URI)
-  .then(() => console.log('[DB] MongoDB connected'))
-  .catch((err) => console.warn('[DB] MongoDB not available - mock mode:', err.message));
+// Uploads
+const uploadsDir = path.join(__dirname, "uploads");
+if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir);
 
-// ─── Routes ───────────────────────────────────────────────────────────────────
-app.use('/api/orders', require('./routes/orders'));
-app.use('/api/demand', require('./routes/demand'));
-app.use('/api/routes', require('./routes/routeOptimization'));
-app.use('/api/simulate', require('./routes/simulate'));
-app.use('/api/alerts', require('./routes/alerts'));
-app.use('/api/eta', require('./routes/eta'));
+// DB
+mongoose.connect(process.env.MONGO_URI || "mongodb://localhost:27017/resilientai")
+  .then(() => console.log("MongoDB connected"))
+  .catch(() => console.log("MongoDB not connected (mock mode)"));
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'healthy', timestamp: new Date().toISOString(), wsClients: clients.size });
-});
-
-// ─── Start ────────────────────────────────────────────────────────────────────
+// Start
 const PORT = process.env.PORT || 5001;
 server.listen(PORT, () => {
-  console.log(`[SERVER] ResilientAI running on http://localhost:${PORT}`);
+  console.log(`Server running on http://localhost:${PORT}`);
 });

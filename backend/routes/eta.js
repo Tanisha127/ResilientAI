@@ -1,7 +1,5 @@
-/**
- * ETA Prediction Routes
- */
-const express = require('express');
+import express from 'express';
+
 const router = express.Router();
 
 const DELIVERIES = [
@@ -41,7 +39,10 @@ router.get('/all', (req, res) => {
       in_transit: deliveries.filter(d => d.status === 'in-transit').length,
       delayed: deliveries.filter(d => d.is_delayed).length,
       delivered: deliveries.filter(d => d.status === 'delivered').length,
-      avg_eta_minutes: Math.round(deliveries.filter(d => d.status !== 'delivered').reduce((s, d) => s + d.eta_minutes, 0) / Math.max(1, deliveries.filter(d => d.status !== 'delivered').length))
+      avg_eta_minutes: Math.round(
+        deliveries.filter(d => d.status !== 'delivered').reduce((s, d) => s + d.eta_minutes, 0) /
+        Math.max(1, deliveries.filter(d => d.status !== 'delivered').length)
+      )
     }
   });
 });
@@ -71,4 +72,4 @@ router.get('/:id', (req, res) => {
   });
 });
 
-module.exports = router;
+export default router;

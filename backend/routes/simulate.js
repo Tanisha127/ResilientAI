@@ -1,7 +1,6 @@
-/**
- * Simulation Routes - Disruption handling and scenario simulation
- */
-const express = require('express');
+import express from 'express';
+import { addAlert } from './alerts.js';
+
 const router = express.Router();
 
 let activeSimulations = [];
@@ -82,16 +81,13 @@ function generateAlternatives(location, type) {
 
 function generateAlerts(simulation) {
   try {
-    const alerts = require('./alerts');
-    if (alerts.addAlert) {
-      alerts.addAlert({
-        type: 'disruption', severity: simulation.severity,
-        title: `${simulation.type.replace('_', ' ')} at ${simulation.location}`,
-        message: `Disruption detected. ${simulation.impact.affected_deliveries} deliveries affected. Delay: ${simulation.impact.delay_minutes} min.`,
-        timestamp: new Date().toISOString()
-      });
-    }
+    addAlert({
+      type: 'disruption', severity: simulation.severity,
+      title: `${simulation.type.replace('_', ' ')} at ${simulation.location}`,
+      message: `Disruption detected. ${simulation.impact.affected_deliveries} deliveries affected. Delay: ${simulation.impact.delay_minutes} min.`,
+      timestamp: new Date().toISOString()
+    });
   } catch (e) {}
 }
 
-module.exports = router;
+export default router;

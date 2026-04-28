@@ -1,7 +1,5 @@
-/**
- * Route Optimization - Dijkstra Algorithm + Carbon Estimation
- */
-const express = require('express');
+import express from 'express';
+
 const router = express.Router();
 
 const CITY_GRAPH = {
@@ -132,4 +130,4 @@ router.get('/graph', (req, res) => {
   res.json({ graph: CITY_GRAPH, blockedEdges: Array.from(blockedEdges), nodes: Object.keys(CITY_GRAPH) });
 });
 
-module.exports = router;
+export default router;

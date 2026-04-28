@@ -10,6 +10,7 @@ import SimulationPage from './SimulationPage';
 import ETAPage from './ETAPage';
 import AlertsPage from './AlertsPage';
 import SustainabilityPage from './SustainabilityPage';
+import AIChat from "../components/AIChat";
 
 export default function DashboardPage() {
   const [collapsed, setCollapsed] = useState(false);
@@ -32,6 +33,7 @@ export default function DashboardPage() {
         </main>
         <Footer />
       </div>
+      <AIChat />
     </div>
   );
 }

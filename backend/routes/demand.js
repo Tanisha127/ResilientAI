@@ -1,12 +1,13 @@
-/**
- * Demand Prediction Route
- * Calls Python ML script and returns predictions
- */
-const express = require('express');
+import express from 'express';
+import { spawn } from 'child_process';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const router = express.Router();
-const { spawn } = require('child_process');
-const path = require('path');
-const fs = require('fs');
 
 router.get('/predict', (req, res) => {
   const uploadsDir = path.join(__dirname, '../uploads');
@@ -107,4 +108,4 @@ function getMockPredictions() {
   };
 }
 
-module.exports = router;
+export default router;

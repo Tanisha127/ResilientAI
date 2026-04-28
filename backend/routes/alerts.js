@@ -1,7 +1,5 @@
-/**
- * Smart Alerts System
- */
-const express = require('express');
+import express from 'express';
+
 const router = express.Router();
 
 let alerts = [
@@ -16,7 +14,11 @@ router.get('/', (req, res) => {
   let filtered = [...alerts];
   if (unread === 'true') filtered = filtered.filter(a => !a.read);
   if (type) filtered = filtered.filter(a => a.type === type);
-  res.json({ alerts: filtered.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)), unread_count: alerts.filter(a => !a.read).length, total: alerts.length });
+  res.json({
+    alerts: filtered.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)),
+    unread_count: alerts.filter(a => !a.read).length,
+    total: alerts.length
+  });
 });
 
 router.patch('/:id/read', (req, res) => {
@@ -36,11 +38,11 @@ router.delete('/:id', (req, res) => {
   res.json({ success: true });
 });
 
-router.addAlert = (alertData) => {
+export function addAlert(alertData) {
   const newAlert = { id: Date.now().toString(), read: false, ...alertData };
   alerts.unshift(newAlert);
   if (global.broadcast) global.broadcast({ type: 'NEW_ALERT', alert: newAlert });
   return newAlert;
-};
+}
 
-module.exports = router;
+export default router;

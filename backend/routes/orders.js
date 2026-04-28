@@ -1,9 +1,14 @@
-const express = require('express');
+import express from 'express';
+import multer from 'multer';
+import csv from 'csv-parser';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const router = express.Router();
-const multer = require('multer');
-const csv = require('csv-parser');
-const fs = require('fs');
-const path = require('path');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, path.join(__dirname, '../uploads')),
@@ -37,4 +42,4 @@ router.get('/', (req, res) => {
   res.json({ orders: uploadedOrders, count: uploadedOrders.length });
 });
 
-module.exports = router;
+export default router;
